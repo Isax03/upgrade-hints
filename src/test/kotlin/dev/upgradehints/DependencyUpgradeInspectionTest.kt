@@ -52,6 +52,18 @@ class DependencyUpgradeInspectionTest : BasePlatformTestCase() {
         assertTrue(myFixture.editor.document.text.contains("<version>4.13.2</version>"))
     }
 
+    fun `test package json upgrade keeps the range prefix`() {
+        MetadataService.getInstance().putForTests(
+            Coordinate.npm("react"),
+            FetchResult.Found(listOf("18.2.0", "18.3.1", "19.0.0", "19.1.0-canary.1")),
+        )
+        myFixture.configureByText("package.json", "{\n  \"dependencies\": {\n    \"react\": \"^18.2<caret>.0\"\n  }\n}\n")
+        val problem = myFixture.doHighlighting(HighlightSeverity.WEAK_WARNING).single { it.description?.startsWith("Newer version") == true }
+        assertEquals("Newer version available for react: major 19.0.0, minor 18.3.1", problem.description)
+        myFixture.launchAction(myFixture.findSingleIntention("Upgrade react to 18.3.1 (minor)"))
+        assertTrue(myFixture.editor.document.text.contains("\"react\": \"^18.3.1\""))
+    }
+
     fun `test files that are not dependency files are skipped`() {
         myFixture.configureByText("other.xml", pom)
         assertTrue(myFixture.doHighlighting().none { it.description?.startsWith("Newer version") == true })

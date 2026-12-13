@@ -13,6 +13,7 @@ interface DependencyParser {
 object DependencyFiles {
     fun parserFor(fileName: String): DependencyParser? = when {
         fileName == "pom.xml" -> PomParser
+        fileName == "package.json" -> PackageJsonParser
         fileName.endsWith(".versions.toml") -> TomlCatalogParser
         fileName.endsWith(".gradle") || fileName.endsWith(".gradle.kts") -> GradleBuildParser
         else -> null

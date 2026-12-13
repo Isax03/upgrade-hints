@@ -4,20 +4,30 @@
     <vendor url="https://github.com/Isax03">Isax03</vendor>
 
     <description><![CDATA[
-    Shows the newest available version next to each dependency in <code>pom.xml</code>,
+    Shows the newest available version next to each dependency in <code>pom.xml</code>, <code>package.json</code>,
     Gradle version catalogs (<code>libs.versions.toml</code>) and Gradle build files,
     colored by kind of upgrade: <b>major</b>, <b>minor</b>, <b>patch</b> or <b>prerelease</b>.
     <ul>
-      <li>Alt+Enter on a dependency line to upgrade it, or to open its page on Maven Central.</li>
+      <li>Alt+Enter on a dependency line to upgrade it, or to open its page on Maven Central, the Gradle Plugin Portal or npmjs.com.</li>
       <li><i>Upgrade All Dependencies</i> in the editor's context menu, with a choice of how far to go.</li>
       <li>The <i>Newer dependency version available</i> inspection reports every upgrade as a problem, so it shows in the Problems view, Inspect Code, Qodana and in AI agents that read IDE problems.</li>
       <li>Shared versions (<code>version.ref</code>, <code>${property}</code>) only get versions that every artifact using them publishes.</li>
-      <li>Versions come from Maven Central, Google's Maven repository and the Gradle Plugin Portal; more repositories can be added in Settings.</li>
+      <li>Versions come from the repositories your build already declares, private ones included (Nexus, Artifactory, Reposilite...):
+        Gradle <code>repositories { }</code> blocks, <code>pom.xml</code> and <code>~/.m2/settings.xml</code> (mirrors, servers, profiles),
+        <code>.npmrc</code> and <code>.yarnrc.yml</code>, with their credentials.</li>
     </ul>
-    Inspired by the VS Code extension <i>Package Json Upgrade</i> by Per Sandström (MIT).
+    Inspired by the VS Code extension
+    <a href="https://marketplace.visualstudio.com/items?itemName=codeandstuff.package-json-upgrade">Package Json Upgrade</a>
+    by Per Sandström.
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.3.0</h3>
+    <ul>
+      <li><code>package.json</code> support, with npm's semantic versioning; <code>^</code> and <code>~</code> are kept on upgrade.</li>
+      <li>Versions are looked up in the repositories the build declares, with credentials: Gradle, Maven (settings.xml mirrors, servers, active profiles), npm and Yarn registries.</li>
+      <li>Fixed duplicate hints after updating the plugin without restarting the IDE.</li>
+    </ul>
     <h3>0.2.1</h3>
     <ul>
       <li>Vendor link to the author's GitHub profile, updated description and change notes.</li>

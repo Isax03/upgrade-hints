@@ -1,13 +1,22 @@
 package dev.upgradehints.model
 
-/** A Maven artifact. Gradle plugins are mapped to their marker artifact `id:id.gradle.plugin`. */
-data class Coordinate(val group: String, val artifact: String) {
-    override fun toString() = "$group:$artifact"
+enum class Ecosystem { MAVEN, NPM }
 
-    val isGradlePluginMarker: Boolean get() = artifact == "$group.gradle.plugin"
+/**
+ * A package. For Maven, an artifact; Gradle plugins are mapped to their marker artifact
+ * `id:id.gradle.plugin`. For npm, [artifact] is the package name (with its scope) and [group] is empty.
+ */
+data class Coordinate(val group: String, val artifact: String, val ecosystem: Ecosystem = Ecosystem.MAVEN) {
+    override fun toString() = if (ecosystem == Ecosystem.NPM) artifact else "$group:$artifact"
+
+    val isGradlePluginMarker: Boolean get() = ecosystem == Ecosystem.MAVEN && artifact == "$group.gradle.plugin"
+
+    /** The npm scope, such as `@babel`, or null. */
+    val npmScope: String? get() = if (ecosystem == Ecosystem.NPM && artifact.startsWith("@")) artifact.substringBefore('/') else null
 
     companion object {
         fun gradlePlugin(id: String) = Coordinate(id, "$id.gradle.plugin")
+        fun npm(name: String) = Coordinate("", name, Ecosystem.NPM)
     }
 }
 

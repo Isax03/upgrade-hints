@@ -9,11 +9,13 @@ import com.intellij.psi.PsiFile
 import dev.upgradehints.hints.Hint
 import dev.upgradehints.hints.Hints
 import dev.upgradehints.inspection.DependencyUpgradeInspection
+import dev.upgradehints.model.Coordinate
+import dev.upgradehints.model.Ecosystem
 import dev.upgradehints.model.UpdateType
 
 private fun hintAtCaret(editor: Editor?, file: PsiFile?): Hint? {
     if (editor == null || file == null) return null
-    return Hints.hintAtLine(file.name, editor.document, editor.caretModel.offset)
+    return Hints.hintAtLine(file.virtualFile ?: file.originalFile.virtualFile, file.name, editor.document, editor.caretModel.offset)
 }
 
 /**
@@ -68,18 +70,23 @@ class OpenArtifactPageIntention : IntentionAction {
         val hint = hintAtCaret(editor, file) ?: return false
         if (hint.declaration.coordinates.size != 1) return false
         val coordinate = hint.declaration.coordinates.single()
-        text = if (coordinate.isGradlePluginMarker) "Open ${coordinate.group} on Gradle Plugin Portal" else "Open $coordinate on Maven Central"
+        text = page(coordinate).first
         return true
     }
 
     override fun invoke(project: Project, editor: Editor?, file: PsiFile?) {
         val coordinate = hintAtCaret(editor, file)?.declaration?.coordinates?.singleOrNull() ?: return
-        val url = if (coordinate.isGradlePluginMarker) {
-            "https://plugins.gradle.org/plugin/${coordinate.group}"
-        } else {
-            "https://central.sonatype.com/artifact/${coordinate.group}/${coordinate.artifact}"
-        }
-        BrowserUtil.browse(url)
+        BrowserUtil.browse(page(coordinate).second)
+    }
+
+    /** The action text and the URL of a package's public page. */
+    private fun page(coordinate: Coordinate): Pair<String, String> = when {
+        coordinate.ecosystem == Ecosystem.NPM ->
+            "Open $coordinate on npmjs.com" to "https://www.npmjs.com/package/${coordinate.artifact}"
+        coordinate.isGradlePluginMarker ->
+            "Open ${coordinate.group} on Gradle Plugin Portal" to "https://plugins.gradle.org/plugin/${coordinate.group}"
+        else ->
+            "Open $coordinate on Maven Central" to "https://central.sonatype.com/artifact/${coordinate.group}/${coordinate.artifact}"
     }
 
     override fun generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =

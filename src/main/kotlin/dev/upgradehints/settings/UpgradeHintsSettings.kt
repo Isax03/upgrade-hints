@@ -37,10 +37,10 @@ class UpgradeHintsSettings : PersistentStateComponent<UpgradeHintsSettings.Setti
     companion object {
         const val DEFAULT_FORMAT = "→ %s"
 
+        /** Used for Gradle libraries when the build declares no repositories. */
         val DEFAULT_REPOSITORIES = listOf(
-            "https://repo1.maven.org/maven2",
+            "https://repo.maven.apache.org/maven2",
             "https://dl.google.com/dl/android/maven2",
-            "https://plugins.gradle.org/m2",
         )
 
         fun getInstance(): UpgradeHintsSettings = service()

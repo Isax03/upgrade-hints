@@ -14,7 +14,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import dev.upgradehints.hints.Hint
 import dev.upgradehints.hints.Hints
-import dev.upgradehints.model.Coordinate
+import dev.upgradehints.repo.FetchKey
 import dev.upgradehints.model.UpdateType
 import dev.upgradehints.parse.DependencyFiles
 import dev.upgradehints.repo.MetadataService
@@ -31,15 +31,15 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
     override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
         val fileName = file.name
         if (!DependencyFiles.isDependencyFile(fileName)) return null
-        val declarations = Hints.declarations(fileName, file.viewProvider.contents)
-        if (declarations.isEmpty()) return null
+        val analysis = Hints.analyze(file.virtualFile ?: file.originalFile.virtualFile, fileName, file.viewProvider.contents)
+        if (analysis.declarations.isEmpty()) return null
 
-        awaitMetadata(declarations.flatMap { it.coordinates }.distinct())
+        awaitMetadata(analysis.keys())
 
-        val metadata = MetadataService.getInstance()
+        val lookup = analysis.lookup()
         val textLength = file.textLength
-        return declarations
-            .mapNotNull { Hints.compute(it, metadata::getCached) }
+        return analysis.declarations
+            .mapNotNull { Hints.compute(it, lookup) }
             .filter { !it.upgrades.isEmpty && it.declaration.versionSpan.end <= textLength }
             .map { hint ->
                 val span = hint.declaration.versionSpan
@@ -59,9 +59,9 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
      * Waits for versions not cached yet. The wait checks for cancellation, so typing interrupts it
      * at once, and the results are cached for the next pass. Usually the editor has loaded them already.
      */
-    private fun awaitMetadata(coordinates: List<Coordinate>) {
+    private fun awaitMetadata(keys: List<FetchKey>) {
         val metadata = MetadataService.getInstance()
-        val missing = coordinates.filter { metadata.getCached(it) == null }
+        val missing = keys.filter { metadata.getCached(it) == null }
         if (missing.isEmpty()) return
         val all = CompletableFuture.allOf(*missing.map { metadata.fetch(it) }.toTypedArray())
             .completeOnTimeout(null, WAIT_SECONDS, TimeUnit.SECONDS)

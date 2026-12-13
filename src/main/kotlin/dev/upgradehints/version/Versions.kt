@@ -1,5 +1,6 @@
 package dev.upgradehints.version
 
+import dev.upgradehints.model.Ecosystem
 import dev.upgradehints.model.UpdateType
 import org.apache.maven.artifact.versioning.ComparableVersion
 
@@ -26,41 +27,18 @@ data class Upgrades(
     val isEmpty: Boolean get() = best == null
 }
 
-object Versions {
-    private val PRERELEASE = Regex(
-        "(?i)(?:^|[.\\-_+])" +
-            "(?:alpha|a|beta|b|rc|cr|m|milestone|pre|preview|ea|eap|dev|snapshot|nightly|incubating)" +
-            "(?:[.\\-_]?\\d+)*(?:$|[.\\-_+])",
-    )
-    private val LEADING_NUMBERS = Regex("^\\d+(?:\\.\\d+)*")
-    private val FLAVOR = Regex("[.\\-]([A-Za-z]+)$")
-    private val NEUTRAL_FLAVORS = setOf("release", "final", "ga")
-    private val PLAIN = Regex("^[A-Za-z0-9][A-Za-z0-9._\\-]*$")
+/** How versions of one ecosystem are read and ordered. */
+interface VersionScheme {
+    /** True for a version we can reason about, not a range or a dynamic version. */
+    fun isPlain(version: String): Boolean
+    fun isPrerelease(version: String): Boolean
+    fun compare(a: String, b: String): Int
 
-    /**
-     * True for a version we can reason about: no ranges, dynamic versions (`1.+`, `latest.release`),
-     * interpolation or rich-version syntax.
-     */
-    fun isPlain(version: String): Boolean =
-        PLAIN.matches(version) && !version.startsWith("latest.", ignoreCase = true)
+    /** The numbers before the first qualifier: `1.2.3-jre` gives [1, 2, 3]. */
+    fun numbers(version: String): List<Long>
 
-    fun isPrerelease(version: String): Boolean = PRERELEASE.containsMatchIn(version)
-
-    fun compare(a: String, b: String): Int = ComparableVersion(a).compareTo(ComparableVersion(b))
-
-    /** The numbers before the first qualifier: `1.2.3-jre` → [1, 2, 3]. */
-    fun numbers(version: String): List<Long> =
-        LEADING_NUMBERS.find(version)?.value?.split('.')?.map { it.toLongOrNull() ?: Long.MAX_VALUE }.orEmpty()
-
-    /**
-     * A trailing word that marks a variant of the same release line rather than its maturity, such as
-     * Guava's `-jre` and `-android`. Candidates must share it, so `-jre` is never upgraded to `-android`.
-     */
-    fun flavor(version: String): String? {
-        if (isPrerelease(version)) return null
-        val word = FLAVOR.find(version)?.groupValues?.get(1)?.lowercase() ?: return null
-        return word.takeUnless { it in NEUTRAL_FLAVORS }
-    }
+    /** A variant marker that candidates must share (Guava's `-jre`), or null. */
+    fun flavor(version: String): String? = null
 
     fun classify(current: String, candidate: String): UpdateType {
         if (isPrerelease(candidate)) return UpdateType.PRERELEASE
@@ -77,10 +55,9 @@ object Versions {
      * Some artifacts once published a date as their version (commons-io `20030203.000550`). Those sort
      * above every real release, so they are skipped unless the current version looks like one too.
      */
-    private fun looksLikeDate(version: String) = (numbers(version).firstOrNull() ?: 0) >= 19_000_000
+    fun looksLikeDate(version: String) = (numbers(version).firstOrNull() ?: 0) >= 19_000_000
 
     fun computeUpgrades(current: String, available: Collection<String>): Upgrades {
-        val currentComparable = ComparableVersion(current)
         val currentFlavor = flavor(current)
         val currentIsDate = looksLikeDate(current)
 
@@ -90,7 +67,7 @@ object Versions {
             .filter { isPlain(it) }
             .filter { flavor(it) == currentFlavor }
             .filter { currentIsDate || !looksLikeDate(it) }
-            .filter { ComparableVersion(it) > currentComparable }
+            .filter { compare(it, current) > 0 }
             .toList()
 
         val stable = newer.filterNot { isPrerelease(it) }
@@ -115,5 +92,46 @@ object Versions {
             prerelease = prerelease,
             currentExists = available.contains(current),
         )
+    }
+
+    companion object {
+        fun of(ecosystem: Ecosystem): VersionScheme = when (ecosystem) {
+            Ecosystem.MAVEN -> Versions
+            Ecosystem.NPM -> SemVer
+        }
+    }
+}
+
+/** Maven and Gradle versions, ordered as Maven orders them. */
+object Versions : VersionScheme {
+    private val PRERELEASE = Regex(
+        "(?i)(?:^|[.\\-_+])" +
+            "(?:alpha|a|beta|b|rc|cr|m|milestone|pre|preview|ea|eap|dev|snapshot|nightly|incubating)" +
+            "(?:[.\\-_]?\\d+)*(?:$|[.\\-_+])",
+    )
+    private val LEADING_NUMBERS = Regex("^\\d+(?:\\.\\d+)*")
+    private val FLAVOR = Regex("[.\\-]([A-Za-z]+)$")
+    private val NEUTRAL_FLAVORS = setOf("release", "final", "ga")
+    private val PLAIN = Regex("^[A-Za-z0-9][A-Za-z0-9._\\-]*$")
+
+    /** No ranges, dynamic versions (`1.+`, `latest.release`), interpolation or rich-version syntax. */
+    override fun isPlain(version: String): Boolean =
+        PLAIN.matches(version) && !version.startsWith("latest.", ignoreCase = true)
+
+    override fun isPrerelease(version: String): Boolean = PRERELEASE.containsMatchIn(version)
+
+    override fun compare(a: String, b: String): Int = ComparableVersion(a).compareTo(ComparableVersion(b))
+
+    override fun numbers(version: String): List<Long> =
+        LEADING_NUMBERS.find(version)?.value?.split('.')?.map { it.toLongOrNull() ?: Long.MAX_VALUE }.orEmpty()
+
+    /**
+     * A trailing word that marks a variant of the same release line rather than its maturity, such as
+     * Guava's `-jre` and `-android`. Candidates must share it, so `-jre` is never upgraded to `-android`.
+     */
+    override fun flavor(version: String): String? {
+        if (isPrerelease(version)) return null
+        val word = FLAVOR.find(version)?.groupValues?.get(1)?.lowercase() ?: return null
+        return word.takeUnless { it in NEUTRAL_FLAVORS }
     }
 }

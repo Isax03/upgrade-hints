@@ -18,7 +18,6 @@ import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.Alarm
 import com.intellij.util.concurrency.AppExecutorUtil
-import dev.upgradehints.model.Declaration
 import dev.upgradehints.parse.DependencyFiles
 import dev.upgradehints.repo.MetadataService
 import dev.upgradehints.settings.UpgradeHintsSettings
@@ -52,6 +51,7 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
         Disposer.register(this, disposable)
         val state = EditorState(disposable, Alarm(Alarm.ThreadToUse.SWING_THREAD, disposable))
         editors[editor] = state
+        removeStale(editor)
 
         editor.document.addDocumentListener(object : DocumentListener {
             override fun documentChanged(event: DocumentEvent) {
@@ -64,7 +64,24 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
     }
 
     fun detach(editor: Editor) {
-        editors.remove(editor)?.let { Disposer.dispose(it.disposable) }
+        editors.remove(editor)?.let { state ->
+            if (!editor.isDisposed) clear(state)
+            Disposer.dispose(state.disposable)
+        }
+    }
+
+    /**
+     * Removes hints this plugin left in the editor before, such as those of a previous version after the
+     * plugin was updated without a restart. They are recognised by class name, since the old classes come
+     * from another class loader.
+     */
+    private fun removeStale(editor: Editor) {
+        editor.inlayModel.getAfterLineEndElementsInRange(0, editor.document.textLength)
+            .filter { it.renderer.javaClass.name == UpgradeHintRenderer::class.java.name }
+            .forEach { Disposer.dispose(it) }
+        editor.markupModel.allHighlighters
+            .filter { (it.errorStripeTooltip as? String)?.contains(STRIPE_MARKER) == true }
+            .forEach { it.dispose() }
     }
 
     fun refreshAll() {
@@ -81,29 +98,29 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
             clear(state)
             return
         }
-        val fileName = fileName(editor) ?: return
+        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return
         val document = editor.document
         val text = document.immutableCharSequence
         val stamp = document.modificationStamp
 
         AppExecutorUtil.getAppExecutorService().execute {
-            val declarations = Hints.declarations(fileName, text)
-            paint(editor, stamp, declarations)
+            val analysis = Hints.analyze(file, file.name, text)
+            paint(editor, stamp, analysis)
 
             val metadata = MetadataService.getInstance()
-            val missing = declarations.flatMap { it.coordinates }.distinct().filter { metadata.getCached(it) == null }
+            val missing = analysis.keys().filter { metadata.getCached(it) == null }
             if (missing.isNotEmpty()) {
                 val futures = missing.map { metadata.fetch(it) }
                 CompletableFuture.allOf(*futures.toTypedArray()).whenComplete { _, _ ->
-                    paint(editor, stamp, declarations)
+                    paint(editor, stamp, analysis)
                 }
             }
         }
     }
 
-    private fun paint(editor: Editor, stamp: Long, declarations: List<Declaration>) {
-        val metadata = MetadataService.getInstance()
-        val hints = declarations.mapNotNull { Hints.compute(it, metadata::getCached) }
+    private fun paint(editor: Editor, stamp: Long, analysis: Analysis) {
+        val lookup = analysis.lookup()
+        val hints = analysis.declarations.mapNotNull { Hints.compute(it, lookup) }
         ApplicationManager.getApplication().invokeLater({
             val state = editors[editor] ?: return@invokeLater
             if (editor.isDisposed || editor.document.modificationStamp != stamp) return@invokeLater
@@ -137,7 +154,7 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
                 span.start, span.end, HighlighterLayer.LAST, null, HighlighterTargetArea.EXACT_RANGE,
             )
             highlighter.setErrorStripeMarkColor(color)
-            highlighter.errorStripeTooltip = "${hint.declaration.label}: ${type.label} upgrade to $version"
+            highlighter.errorStripeTooltip = "${hint.declaration.label}:$STRIPE_MARKER${type.label} upgrade to $version"
             state.highlighters += highlighter
         }
     }
@@ -151,12 +168,22 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
 
     private fun fileName(editor: Editor): String? = FileDocumentManager.getInstance().getFile(editor.document)?.name
 
+    /** Takes the hints away when the project closes or the plugin is unloaded. */
     override fun dispose() {
+        val states = editors.entries.toList()
         editors.clear()
+        val removeAll = Runnable {
+            states.filterNot { it.key.isDisposed }.forEach { clear(it.value) }
+        }
+        val app = ApplicationManager.getApplication()
+        if (app.isDispatchThread) removeAll.run() else app.invokeAndWait(removeAll)
     }
 
     companion object {
         private const val DEBOUNCE_MS = 500
+
+        /** Marks our scrollbar tooltips (a narrow no-break space) so stale ones can be found. */
+        private const val STRIPE_MARKER = "\u202F"
 
         fun getInstance(project: Project): UpgradeHintsManager = project.service()
 

@@ -10,6 +10,7 @@ import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.vfs.VirtualFile
 import dev.upgradehints.hints.Hint
 import dev.upgradehints.hints.Hints
 import dev.upgradehints.hints.UpgradeHintsManager
@@ -50,19 +51,20 @@ class UpgradeAllAction : AnAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val editor = e.getData(CommonDataKeys.EDITOR) ?: return
-        val fileName = FileDocumentManager.getInstance().getFile(editor.document)?.name ?: return
+        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return
+        val fileName = file.name
 
         JBPopupFactory.getInstance()
             .createPopupChooserBuilder(Scope.entries.toList())
             .setTitle("Upgrade All Dependencies in $fileName")
             .setRenderer(com.intellij.ui.SimpleListCellRenderer.create("") { it.label })
-            .setItemChosenCallback { scope -> apply(project, editor.document, fileName, scope) }
+            .setItemChosenCallback { scope -> apply(project, editor.document, file, scope) }
             .createPopup()
             .showInBestPositionFor(editor)
     }
 
-    private fun apply(project: Project, document: Document, fileName: String, scope: Scope) {
-        val hints: List<Hint> = Hints.cachedHints(fileName, document)
+    private fun apply(project: Project, document: Document, file: VirtualFile, scope: Scope) {
+        val hints: List<Hint> = Hints.cachedHints(file, file.name, document)
         val edits = hints.mapNotNull { hint ->
             val version = scope.order.firstNotNullOfOrNull { hint.upgrades[it] } ?: return@mapNotNull null
             hint.declaration.versionSpan to version

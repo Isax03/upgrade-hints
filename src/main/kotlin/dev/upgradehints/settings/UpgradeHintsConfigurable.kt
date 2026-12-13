@@ -10,6 +10,7 @@ import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.rows
 import dev.upgradehints.hints.UpgradeHintsManager
 import dev.upgradehints.repo.MetadataService
+import dev.upgradehints.repo.sources.RepositoryResolver
 
 class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
 
@@ -17,7 +18,7 @@ class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
         val state = UpgradeHintsSettings.getInstance().state
         return panel {
             row {
-                checkBox("Show available upgrades in pom.xml, *.versions.toml and Gradle build files")
+                checkBox("Show available upgrades in pom.xml, package.json, *.versions.toml and Gradle build files")
                     .bindSelected(state::enabled)
             }
             row("Hint format:") {
@@ -29,14 +30,15 @@ class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
                 intTextField(1..10_080).bindIntText(state::cacheMinutes)
             }
             row {
-                label("Maven repositories to check, one URL per line:")
+                label("Fallback Maven repositories, one URL per line:")
             }
             row {
                 textArea()
                     .rows(5)
                     .align(AlignX.FILL)
                     .bindText({ state.repositories.joinToString("\n") }, { state.repositories = lines(it) })
-                    .comment("Every repository is asked and the versions are merged. Repositories that need a login are not supported yet.")
+                    .comment("Used only when a Gradle build declares no repositories. Otherwise the repositories of the build are used: " +
+                        "Gradle repositories { } blocks, pom.xml and ~/.m2/settings.xml (mirrors, servers), .npmrc and .yarnrc.yml, with their credentials.")
             }
             row {
                 label("Ignore dependencies matching these regular expressions (on group:artifact), one per line:")
@@ -54,6 +56,7 @@ class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
     override fun apply() {
         super.apply()
         MetadataService.getInstance().clear()
+        RepositoryResolver.clear()
         UpgradeHintsManager.refreshAllProjects()
     }
 
