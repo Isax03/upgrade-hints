@@ -1,5 +1,6 @@
 package dev.upgradehints.inspection
 
+import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.codeInsight.daemon.HighlightDisplayKey
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalInspectionTool
@@ -69,9 +70,12 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
     }
 
     private fun message(hint: Hint): String {
-        val upgrades = UpdateType.entries.mapNotNull { type -> hint.upgrades[type]?.let { "${type.label} $it" } }
-        val notFound = if (hint.upgrades.currentExists) "" else " (current version ${hint.declaration.version} not found in the repositories)"
-        return "Newer version available for ${hint.declaration.label}: ${upgrades.joinToString(", ")}$notFound"
+        val upgrades = UpdateType.entries.mapNotNull { type -> hint.upgrades[type]?.let { "${type.displayName} $it" } }.joinToString(", ")
+        return if (hint.upgrades.currentExists) {
+            UpgradeHintsBundle.message("inspection.message", hint.declaration.label, upgrades)
+        } else {
+            UpgradeHintsBundle.message("inspection.message.not.found", hint.declaration.label, upgrades, hint.declaration.version)
+        }
     }
 
     private fun fixes(hint: Hint): List<LocalQuickFix> =
@@ -99,9 +103,9 @@ class UpgradeVersionFix(
     private val type: UpdateType,
 ) : LocalQuickFix {
 
-    override fun getName(): String = "Upgrade $label to $to (${type.label})"
+    override fun getName(): String = UpgradeHintsBundle.message("intention.upgrade.text", label, to, type.displayName)
 
-    override fun getFamilyName(): String = "Upgrade dependency (${type.label})"
+    override fun getFamilyName(): String = UpgradeHintsBundle.message("intention.upgrade.family", type.displayName)
 
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val file = descriptor.psiElement?.containingFile ?: return

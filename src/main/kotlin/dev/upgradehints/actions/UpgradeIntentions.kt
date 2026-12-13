@@ -1,5 +1,6 @@
 package dev.upgradehints.actions
 
+import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.codeInsight.intention.IntentionAction
 import com.intellij.codeInsight.intention.preview.IntentionPreviewInfo
 import com.intellij.ide.BrowserUtil
@@ -28,7 +29,7 @@ abstract class UpgradeIntention(private val type: UpdateType) : IntentionAction 
 
     override fun getText(): String = text
 
-    override fun getFamilyName(): String = "Upgrade dependency (${type.label})"
+    override fun getFamilyName(): String = UpgradeHintsBundle.message("intention.upgrade.family", type.displayName)
 
     override fun isAvailable(project: Project, editor: Editor?, file: PsiFile?): Boolean {
         val hint = hintAtCaret(editor, file) ?: return false
@@ -38,7 +39,7 @@ abstract class UpgradeIntention(private val type: UpdateType) : IntentionAction 
         if (editor!!.caretModel.offset in span.start..span.end && DependencyUpgradeInspection.isEnabled(project, file!!)) {
             return false
         }
-        text = "Upgrade ${hint.declaration.label} to $version (${type.label})"
+        text = UpgradeHintsBundle.message("intention.upgrade.text", hint.declaration.label, version, type.displayName)
         return true
     }
 
@@ -64,7 +65,7 @@ class OpenArtifactPageIntention : IntentionAction {
 
     override fun getText(): String = text
 
-    override fun getFamilyName(): String = "Open dependency page"
+    override fun getFamilyName(): String = UpgradeHintsBundle.message("intention.open.family")
 
     override fun isAvailable(project: Project, editor: Editor?, file: PsiFile?): Boolean {
         val hint = hintAtCaret(editor, file) ?: return false
@@ -82,11 +83,11 @@ class OpenArtifactPageIntention : IntentionAction {
     /** The action text and the URL of a package's public page. */
     private fun page(coordinate: Coordinate): Pair<String, String> = when {
         coordinate.ecosystem == Ecosystem.NPM ->
-            "Open $coordinate on npmjs.com" to "https://www.npmjs.com/package/${coordinate.artifact}"
+            UpgradeHintsBundle.message("intention.open.npm", coordinate.toString()) to "https://www.npmjs.com/package/${coordinate.artifact}"
         coordinate.isGradlePluginMarker ->
-            "Open ${coordinate.group} on Gradle Plugin Portal" to "https://plugins.gradle.org/plugin/${coordinate.group}"
+            UpgradeHintsBundle.message("intention.open.plugin.portal", coordinate.group) to "https://plugins.gradle.org/plugin/${coordinate.group}"
         else ->
-            "Open $coordinate on Maven Central" to "https://central.sonatype.com/artifact/${coordinate.group}/${coordinate.artifact}"
+            UpgradeHintsBundle.message("intention.open.central", coordinate.toString()) to "https://central.sonatype.com/artifact/${coordinate.group}/${coordinate.artifact}"
     }
 
     override fun generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo =

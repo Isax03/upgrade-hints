@@ -1,0 +1,12 @@
+Dependency Upgrade Hints
+Copyright (c) 2026 Isax03
+Licensed under the MIT License (see LICENSE).
+
+This plugin bundles the following third-party software, unmodified:
+
+Apache Maven Artifact 3.9.11 (lib/maven-artifact-3.9.11.jar)
+  https://maven.apache.org/ref/3.9.11/maven-artifact/
+  Copyright 2001-2025 The Apache Software Foundation
+  Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+  The jar carries its own META-INF/LICENSE and META-INF/NOTICE.
+  This product includes software developed at The Apache Software Foundation (http://www.apache.org/).

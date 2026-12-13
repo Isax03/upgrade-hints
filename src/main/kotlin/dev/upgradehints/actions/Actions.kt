@@ -1,5 +1,6 @@
 package dev.upgradehints.actions
 
+import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
@@ -19,6 +20,12 @@ import dev.upgradehints.parse.DependencyFiles
 import dev.upgradehints.settings.UpgradeHintsSettings
 
 class ToggleUpgradeHintsAction : ToggleAction() {
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        e.presentation.text = UpgradeHintsBundle.message("action.toggle.text")
+        e.presentation.description = UpgradeHintsBundle.message("action.toggle.description")
+    }
+
     override fun isSelected(e: AnActionEvent): Boolean = UpgradeHintsSettings.getInstance().state.enabled
 
     override fun setSelected(e: AnActionEvent, state: Boolean) {
@@ -34,13 +41,18 @@ class ToggleUpgradeHintsAction : ToggleAction() {
  * Only versions whose metadata is already loaded are touched, which is all the ones showing a hint.
  */
 class UpgradeAllAction : AnAction() {
-    private enum class Scope(val label: String, val order: List<UpdateType>) {
-        LATEST("Latest release, including major upgrades", listOf(UpdateType.MAJOR, UpdateType.MINOR, UpdateType.PATCH)),
-        SAFE("Latest minor or patch, no major upgrades", listOf(UpdateType.MINOR, UpdateType.PATCH)),
-        PATCH("Patch upgrades only", listOf(UpdateType.PATCH)),
+    private enum class Scope(val order: List<UpdateType>) {
+        LATEST(listOf(UpdateType.MAJOR, UpdateType.MINOR, UpdateType.PATCH)),
+        SAFE(listOf(UpdateType.MINOR, UpdateType.PATCH)),
+        PATCH(listOf(UpdateType.PATCH)),
+        ;
+
+        val label: String get() = UpgradeHintsBundle.message("action.upgrade.all.scope.${name.lowercase()}")
     }
 
     override fun update(e: AnActionEvent) {
+        e.presentation.text = UpgradeHintsBundle.message("action.upgrade.all.text")
+        e.presentation.description = UpgradeHintsBundle.message("action.upgrade.all.description")
         val file = e.getData(CommonDataKeys.VIRTUAL_FILE)
         e.presentation.isEnabledAndVisible =
             e.project != null && e.getData(CommonDataKeys.EDITOR) != null && file != null && DependencyFiles.isDependencyFile(file.name)
@@ -56,8 +68,8 @@ class UpgradeAllAction : AnAction() {
 
         JBPopupFactory.getInstance()
             .createPopupChooserBuilder(Scope.entries.toList())
-            .setTitle("Upgrade All Dependencies in $fileName")
-            .setRenderer(com.intellij.ui.SimpleListCellRenderer.create("") { it.label })
+            .setTitle(UpgradeHintsBundle.message("action.upgrade.all.title", fileName))
+            .setRenderer(com.intellij.ui.SimpleListCellRenderer.create { label, value, _ -> label.text = value.label })
             .setItemChosenCallback { scope -> apply(project, editor.document, file, scope) }
             .createPopup()
             .showInBestPositionFor(editor)
@@ -70,7 +82,7 @@ class UpgradeAllAction : AnAction() {
             hint.declaration.versionSpan to version
         }
         if (edits.isEmpty()) return
-        WriteCommandAction.runWriteCommandAction(project, "Upgrade All Dependencies", null, {
+        WriteCommandAction.runWriteCommandAction(project, UpgradeHintsBundle.message("action.upgrade.all.command"), null, {
             // From the end backwards, so earlier offsets stay valid.
             for ((span, version) in edits.sortedByDescending { it.first.start }) {
                 document.replaceString(span.start, span.end, version)

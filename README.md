@@ -32,6 +32,8 @@ versions that every artifact using it publishes are proposed.
 - **Inspection** *Newer dependency version available* (weak warning): every upgrade is an IDE problem, so it shows
   in the Problems view, *Code → Inspect Code*, Qodana, and in AI agents that read problems through the IDE's MCP server.
 - **Show Dependency Upgrade Hints** in *Tools* to turn the hints on and off.
+- **English and Italian.** The language follows the IDE, or the operating system when the IDE is in English
+  (IntelliJ has no Italian language pack); it can be chosen in *Settings → Tools → Dependency Upgrade Hints*.
 
 ## Repositories and credentials
 
@@ -68,6 +70,12 @@ Requires JDK 21.
 
 Install the zip with *Settings → Plugins → ⚙ → Install Plugin from Disk…*.
 
+`./gradlew verifyPlugin` checks compatibility with IntelliJ IDEA 2025.3; add an installed IDE with
+`-PverifyIde="<path to the IDE>"`.
+
+`sample-project/` has a `pom.xml`, a `package.json`, a `build.gradle.kts` and a `libs.versions.toml` with
+major, minor, patch and prerelease upgrades, for trying the plugin and taking screenshots.
+
 ## Credits
 
 Inspired by the VS Code extension
@@ -78,3 +86,6 @@ implementation for the IntelliJ Platform; the hint colors follow the original's.
 ## License
 
 [MIT](LICENSE) © 2026 Isax03
+
+The plugin bundles [Apache Maven Artifact](https://maven.apache.org/ref/3.9.11/maven-artifact/) for Maven's
+version ordering, under the Apache License 2.0; see [NOTICE](NOTICE).

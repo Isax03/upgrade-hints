@@ -1,9 +1,12 @@
 package dev.upgradehints.settings
 
+import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.dsl.builder.bindIntText
+import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
@@ -11,44 +14,49 @@ import com.intellij.ui.dsl.builder.rows
 import dev.upgradehints.hints.UpgradeHintsManager
 import dev.upgradehints.repo.MetadataService
 import dev.upgradehints.repo.sources.RepositoryResolver
+import java.util.Locale
 
-class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
+class UpgradeHintsConfigurable : BoundConfigurable(UpgradeHintsBundle.message("settings.display.name")) {
 
     override fun createPanel(): DialogPanel {
         val state = UpgradeHintsSettings.getInstance().state
         return panel {
             row {
-                checkBox("Show available upgrades in pom.xml, package.json, *.versions.toml and Gradle build files")
+                checkBox(UpgradeHintsBundle.message("settings.enabled"))
                     .bindSelected(state::enabled)
             }
-            row("Hint format:") {
+            row(UpgradeHintsBundle.message("settings.language")) {
+                val languages = listOf(UpgradeHintsBundle.AUTO) + UpgradeHintsBundle.SUPPORTED
+                comboBox(languages, SimpleListCellRenderer.create { label, value, _ -> label.text = value?.let { languageName(it) } ?: "" })
+                    .bindItem({ state.language }, { state.language = it ?: UpgradeHintsBundle.AUTO })
+            }
+            row(UpgradeHintsBundle.message("settings.format")) {
                 textField()
                     .bindText(state::hintFormat)
-                    .comment("%s is replaced by the version")
+                    .comment(UpgradeHintsBundle.message("settings.format.comment"))
             }
-            row("Cache duration (minutes):") {
+            row(UpgradeHintsBundle.message("settings.cache")) {
                 intTextField(1..10_080).bindIntText(state::cacheMinutes)
             }
             row {
-                label("Fallback Maven repositories, one URL per line:")
+                label(UpgradeHintsBundle.message("settings.repositories"))
             }
             row {
                 textArea()
                     .rows(5)
                     .align(AlignX.FILL)
                     .bindText({ state.repositories.joinToString("\n") }, { state.repositories = lines(it) })
-                    .comment("Used only when a Gradle build declares no repositories. Otherwise the repositories of the build are used: " +
-                        "Gradle repositories { } blocks, pom.xml and ~/.m2/settings.xml (mirrors, servers), .npmrc and .yarnrc.yml, with their credentials.")
+                    .comment(UpgradeHintsBundle.message("settings.repositories.comment"))
             }
             row {
-                label("Ignore dependencies matching these regular expressions (on group:artifact), one per line:")
+                label(UpgradeHintsBundle.message("settings.ignore"))
             }
             row {
                 textArea()
                     .rows(4)
                     .align(AlignX.FILL)
                     .bindText({ state.ignorePatterns.joinToString("\n") }, { state.ignorePatterns = lines(it) })
-                    .comment("Example: ^org\\.springframework\\.")
+                    .comment(UpgradeHintsBundle.message("settings.ignore.comment"))
             }
         }
     }
@@ -59,6 +67,11 @@ class UpgradeHintsConfigurable : BoundConfigurable("Dependency Upgrade Hints") {
         RepositoryResolver.clear()
         UpgradeHintsManager.refreshAllProjects()
     }
+
+    /** Each language in its own language, so it can be found whatever the current one is. */
+    private fun languageName(tag: String): String =
+        if (tag == UpgradeHintsBundle.AUTO) UpgradeHintsBundle.message("settings.language.auto")
+        else Locale.forLanguageTag(tag).let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.titlecase(it) } }
 
     private fun lines(text: String): MutableList<String> =
         text.lines().map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()

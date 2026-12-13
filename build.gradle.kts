@@ -1,3 +1,4 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
@@ -6,7 +7,7 @@ plugins {
 }
 
 group = "dev.upgradehints"
-version = "0.3.0"
+version = "0.4.0"
 
 repositories {
     mavenCentral()
@@ -37,6 +38,13 @@ intellijPlatform {
         ideaVersion {
             sinceBuild = "253"
             untilBuild = provider { null }
+        }
+    }
+    pluginVerification {
+        ides {
+            // The oldest supported release; add an installed IDE with -PverifyIde=<path>.
+            create(IntelliJPlatformType.IntellijIdea, "2025.3.6")
+            providers.gradleProperty("verifyIde").orNull?.let { local(file(it)) }
         }
     }
 }

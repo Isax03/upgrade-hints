@@ -1,5 +1,6 @@
 package dev.upgradehints.hints
 
+import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
@@ -143,7 +144,7 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
             val (type, version) = hint.upgrades.best ?: continue
             val color = UpgradeColors.of(type)
             var text = settings.format(version)
-            if (!hint.upgrades.currentExists) text += "  (current version not found)"
+            if (!hint.upgrades.currentExists) text += "  " + UpgradeHintsBundle.message("hint.current.not.found")
 
             val lineEnd = document.getLineEndOffset(line)
             editor.inlayModel.addAfterLineEndElement(lineEnd, true, UpgradeHintRenderer(text, color))
@@ -154,7 +155,7 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
                 span.start, span.end, HighlighterLayer.LAST, null, HighlighterTargetArea.EXACT_RANGE,
             )
             highlighter.setErrorStripeMarkColor(color)
-            highlighter.errorStripeTooltip = "${hint.declaration.label}:$STRIPE_MARKER${type.label} upgrade to $version"
+            highlighter.errorStripeTooltip = "${hint.declaration.label}:$STRIPE_MARKER" + UpgradeHintsBundle.message("stripe.tooltip", type.displayName, version)
             state.highlighters += highlighter
         }
     }

@@ -19,9 +19,15 @@
     Inspired by the VS Code extension
     <a href="https://marketplace.visualstudio.com/items?itemName=codeandstuff.package-json-upgrade">Package Json Upgrade</a>
     by Per Sandström.
+    Available in English and Italian.
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.4.0</h3>
+    <ul>
+      <li>English and Italian translations, with a language choice in the settings.</li>
+      <li>New plugin icon, with a dark theme variant.</li>
+    </ul>
     <h3>0.3.0</h3>
     <ul>
       <li><code>package.json</code> support, with npm's semantic versioning; <code>^</code> and <code>~</code> are kept on upgrade.</li>
@@ -44,6 +50,8 @@
 
     <depends>com.intellij.modules.platform</depends>
 
+    <resource-bundle>messages.UpgradeHintsBundle</resource-bundle>
+
     <extensions defaultExtensionNs="com.intellij">
         <editorFactoryListener implementation="dev.upgradehints.hints.UpgradeHintsEditorListener"/>
         <postStartupActivity implementation="dev.upgradehints.hints.UpgradeHintsStartup"/>
@@ -54,35 +62,41 @@
                                  displayName="Dependency Upgrade Hints"/>
 
         <localInspection shortName="DependencyUpgradeAvailable"
-                         displayName="Newer dependency version available"
-                         groupName="Dependency upgrades"
+                         bundle="messages.UpgradeHintsBundle"
+                         key="inspection.display.name"
+                         groupKey="inspection.group.name"
                          enabledByDefault="true"
                          level="WEAK WARNING"
                          implementationClass="dev.upgradehints.inspection.DependencyUpgradeInspection"/>
 
         <intentionAction>
             <className>dev.upgradehints.actions.UpgradeMajorIntention</className>
-            <category>Dependency upgrades</category>
+            <bundleName>messages.UpgradeHintsBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
         <intentionAction>
             <className>dev.upgradehints.actions.UpgradeMinorIntention</className>
-            <category>Dependency upgrades</category>
+            <bundleName>messages.UpgradeHintsBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
         <intentionAction>
             <className>dev.upgradehints.actions.UpgradePatchIntention</className>
-            <category>Dependency upgrades</category>
+            <bundleName>messages.UpgradeHintsBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
         <intentionAction>
             <className>dev.upgradehints.actions.UpgradePrereleaseIntention</className>
-            <category>Dependency upgrades</category>
+            <bundleName>messages.UpgradeHintsBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
         <intentionAction>
             <className>dev.upgradehints.actions.OpenArtifactPageIntention</className>
-            <category>Dependency upgrades</category>
+            <bundleName>messages.UpgradeHintsBundle</bundleName>
+            <categoryKey>intention.category</categoryKey>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
     </extensions>
@@ -90,15 +104,13 @@
     <actions>
         <action id="dev.upgradehints.UpgradeAll"
                 class="dev.upgradehints.actions.UpgradeAllAction"
-                text="Upgrade All Dependencies…"
-                description="Upgrade every dependency in this file to a newer version">
+>
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="dev.upgradehints.Toggle"
                 class="dev.upgradehints.actions.ToggleUpgradeHintsAction"
-                text="Show Dependency Upgrade Hints"
-                description="Show or hide available upgrades next to dependencies">
+>
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>

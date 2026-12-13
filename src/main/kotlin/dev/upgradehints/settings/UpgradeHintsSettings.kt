@@ -17,6 +17,8 @@ class UpgradeHintsSettings : PersistentStateComponent<UpgradeHintsSettings.Setti
         var repositories: MutableList<String> = DEFAULT_REPOSITORIES.toMutableList()
         var ignorePatterns: MutableList<String> = mutableListOf()
         var cacheMinutes: Int = 60
+        /** "auto", or a language tag from [dev.upgradehints.UpgradeHintsBundle.SUPPORTED]. */
+        var language: String = "auto"
     }
 
     private var state = SettingsState()

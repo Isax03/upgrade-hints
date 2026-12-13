@@ -1,5 +1,6 @@
 package dev.upgradehints.model
 
+import dev.upgradehints.UpgradeHintsBundle
 enum class Ecosystem { MAVEN, NPM }
 
 /**
@@ -47,4 +48,8 @@ enum class UpdateType(val label: String) {
     MINOR("minor"),
     PATCH("patch"),
     PRERELEASE("prerelease"),
+    ;
+
+    /** The label in the user's language. */
+    val displayName: String get() = UpgradeHintsBundle.message("upgrade.type.$label")
 }

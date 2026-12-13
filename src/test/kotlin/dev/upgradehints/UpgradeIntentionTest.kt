@@ -9,6 +9,7 @@ class UpgradeIntentionTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
+        dev.upgradehints.settings.UpgradeHintsSettings.getInstance().state.language = "en"
         val metadata = MetadataService.getInstance()
         metadata.clear()
         metadata.putForTests(Coordinate("junit", "junit"), FetchResult.Found(listOf("4.12", "4.13", "4.13.2", "5.0.0")))
@@ -20,6 +21,7 @@ class UpgradeIntentionTest : BasePlatformTestCase() {
         try {
             MetadataService.getInstance().clear()
         } finally {
+            dev.upgradehints.settings.UpgradeHintsSettings.getInstance().state.language = dev.upgradehints.UpgradeHintsBundle.AUTO
             super.tearDown()
         }
     }

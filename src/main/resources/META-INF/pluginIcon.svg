@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
-  <rect x="2" y="2" width="36" height="36" rx="8" fill="#2B2D30"/>
-  <path d="M20 9 L30 20 H24 V31 H16 V20 H10 Z" fill="#57FF73"/>
+  <!-- Three dependency lines, each with an upgrade arrow colored by kind: major, minor, patch -->
+  <rect x="2" y="5" width="21" height="4" rx="2" fill="#818594"/>
+  <rect x="2" y="18" width="15" height="4" rx="2" fill="#818594"/>
+  <rect x="2" y="31" width="19" height="4" rx="2" fill="#818594"/>
+  <path d="M32.5 1 L38.5 7.5 H35 V13 H30 V7.5 H26.5 Z" fill="#3574F0"/>
+  <path d="M32.5 14 L38.5 20.5 H35 V26 H30 V20.5 H26.5 Z" fill="#D99A00"/>
+  <path d="M32.5 27 L38.5 33.5 H35 V39 H30 V33.5 H26.5 Z" fill="#1F9E45"/>
 </svg>
