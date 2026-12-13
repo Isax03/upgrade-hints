@@ -1,0 +1,61 @@
+package dev.upgradehints
+
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import dev.upgradehints.model.Coordinate
+import dev.upgradehints.repo.FetchResult
+import dev.upgradehints.repo.MetadataService
+
+class UpgradeIntentionTest : BasePlatformTestCase() {
+
+    override fun setUp() {
+        super.setUp()
+        val metadata = MetadataService.getInstance()
+        metadata.clear()
+        metadata.putForTests(Coordinate("junit", "junit"), FetchResult.Found(listOf("4.12", "4.13", "4.13.2", "5.0.0")))
+        metadata.putForTests(Coordinate("g", "a"), FetchResult.Found(listOf("1.0", "1.1", "2.0")))
+        metadata.putForTests(Coordinate("g", "b"), FetchResult.Found(listOf("1.0", "1.1")))
+    }
+
+    override fun tearDown() {
+        try {
+            MetadataService.getInstance().clear()
+        } finally {
+            super.tearDown()
+        }
+    }
+
+    fun `test offers every kind of upgrade on the caret line`() {
+        myFixture.configureByText("libs.versions.toml", "[libraries]\njunit = \"junit:junit:4.<caret>12\"\n")
+        val texts = myFixture.availableIntentions.map { it.text }
+        assertContainsElements(
+            texts,
+            "Upgrade junit:junit to 5.0.0 (major)",
+            "Upgrade junit:junit to 4.13.2 (minor)",
+            "Open junit:junit on Maven Central",
+        )
+    }
+
+    fun `test applies a minor upgrade in a pom`() {
+        myFixture.configureByText(
+            "pom.xml",
+            "<project><dependencies><dependency>\n<groupId>junit</groupId><artifactId>junit</artifactId><version>4.1<caret>2</version>\n</dependency></dependencies></project>",
+        )
+        myFixture.launchAction(myFixture.findSingleIntention("Upgrade junit:junit to 4.13.2 (minor)"))
+        assertTrue(myFixture.editor.document.text.contains("<version>4.13.2</version>"))
+    }
+
+    fun `test shared version only proposes versions all artifacts have`() {
+        myFixture.configureByText(
+            "libs.versions.toml",
+            "[versions]\nv = \"1.<caret>0\"\n[libraries]\na = { module = \"g:a\", version.ref = \"v\" }\nb = { module = \"g:b\", version.ref = \"v\" }\n",
+        )
+        val texts = myFixture.availableIntentions.map { it.text }
+        assertContainsElements(texts, "Upgrade 'v' to 1.1 (minor)")
+        assertFalse(texts.any { it.contains("2.0") })
+    }
+
+    fun `test no intention off a dependency line`() {
+        myFixture.configureByText("libs.versions.toml", "[libr<caret>aries]\njunit = \"junit:junit:4.12\"\n")
+        assertFalse(myFixture.availableIntentions.any { it.text.startsWith("Upgrade junit") })
+    }
+}

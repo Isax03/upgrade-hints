@@ -1,0 +1,14 @@
+[versions]
+kotlin = "2.0.0"
+ktor = "2.3.0"
+
+[libraries]
+guava = "com.google.guava:guava:32.0.0-jre"
+junit = { module = "junit:junit", version = "4.12" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+androidx-core = { module = "androidx.core:core-ktx", version = "1.10.0" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version = "6.20.0" }

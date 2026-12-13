@@ -1,0 +1,79 @@
+<idea-plugin>
+    <id>dev.upgradehints</id>
+    <name>Dependency Upgrade Hints</name>
+    <vendor>Isax03</vendor>
+
+    <description><![CDATA[
+    Shows the newest available version next to each dependency in <code>pom.xml</code>,
+    Gradle version catalogs (<code>libs.versions.toml</code>) and Gradle build files,
+    colored by kind of upgrade: <b>major</b>, <b>minor</b>, <b>patch</b> or <b>prerelease</b>.
+    <ul>
+      <li>Alt+Enter on a dependency line to upgrade it, or to open its page on Maven Central.</li>
+      <li><i>Upgrade All Dependencies</i> in the editor's context menu, with a choice of how far to go.</li>
+      <li>Shared versions (<code>version.ref</code>, <code>${property}</code>) only get versions that every artifact using them publishes.</li>
+      <li>Versions come from Maven Central, Google's Maven repository and the Gradle Plugin Portal; more repositories can be added in Settings.</li>
+    </ul>
+    Inspired by the VS Code extension <i>Package Json Upgrade</i> by Per Sandström (MIT).
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <editorFactoryListener implementation="dev.upgradehints.hints.UpgradeHintsEditorListener"/>
+        <postStartupActivity implementation="dev.upgradehints.hints.UpgradeHintsStartup"/>
+
+        <applicationConfigurable parentId="tools"
+                                 instance="dev.upgradehints.settings.UpgradeHintsConfigurable"
+                                 id="dev.upgradehints.settings"
+                                 displayName="Dependency Upgrade Hints"/>
+
+        <localInspection shortName="DependencyUpgradeAvailable"
+                         displayName="Newer dependency version available"
+                         groupName="Dependency upgrades"
+                         enabledByDefault="true"
+                         level="WEAK WARNING"
+                         implementationClass="dev.upgradehints.inspection.DependencyUpgradeInspection"/>
+
+        <intentionAction>
+            <className>dev.upgradehints.actions.UpgradeMajorIntention</className>
+            <category>Dependency upgrades</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <className>dev.upgradehints.actions.UpgradeMinorIntention</className>
+            <category>Dependency upgrades</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <className>dev.upgradehints.actions.UpgradePatchIntention</className>
+            <category>Dependency upgrades</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <className>dev.upgradehints.actions.UpgradePrereleaseIntention</className>
+            <category>Dependency upgrades</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <className>dev.upgradehints.actions.OpenArtifactPageIntention</className>
+            <category>Dependency upgrades</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+    </extensions>
+
+    <actions>
+        <action id="dev.upgradehints.UpgradeAll"
+                class="dev.upgradehints.actions.UpgradeAllAction"
+                text="Upgrade All Dependencies…"
+                description="Upgrade every dependency in this file to a newer version">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="dev.upgradehints.Toggle"
+                class="dev.upgradehints.actions.ToggleUpgradeHintsAction"
+                text="Show Dependency Upgrade Hints"
+                description="Show or hide available upgrades next to dependencies">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

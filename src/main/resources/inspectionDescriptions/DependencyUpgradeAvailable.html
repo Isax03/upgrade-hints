@@ -1,0 +1,10 @@
+<html>
+<body>
+Reports dependencies in <code>pom.xml</code>, Gradle version catalogs (<code>*.versions.toml</code>) and Gradle build files
+for which a newer version is published: the newest major, minor and patch release, and a newer prerelease when the
+current version is one.
+<p>Quick fixes replace the version. A version shared through <code>version.ref</code> or a <code>${property}</code>
+is reported where it is defined, and only versions that every artifact using it publishes are proposed.</p>
+<p>Versions come from the repositories configured in <i>Settings | Tools | Dependency Upgrade Hints</i>.</p>
+</body>
+</html>
