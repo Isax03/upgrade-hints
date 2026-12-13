@@ -3,12 +3,19 @@
 An IntelliJ Platform plugin that shows the newest available version next to each dependency, colored by
 kind of upgrade, and upgrades it with Alt+Enter.
 
-```kotlin
-implementation("com.squareup.okhttp3:okhttp:4.12.0")      → 5.5.1        (blue: major)
-implementation("org.apache.commons:commons-lang3:3.14.0") → 3.22.0       (yellow: minor)
-implementation("org.slf4j:slf4j-api:2.0.9")               → 2.0.20       (green: patch)
-testImplementation("org.slf4j:slf4j-simple:2.1.0-alpha0") → 2.1.0-alpha1 (magenta: prerelease)
-```
+Colors: **blue** major, **yellow** minor, **green** patch, **magenta** prerelease.
+
+**Gradle**
+
+![Hints in a Gradle build script](docs/screenshots/gradle.png)
+
+**Maven**
+
+![Hints in a pom.xml](docs/screenshots/maven.png)
+
+**npm**
+
+![Hints in a package.json](docs/screenshots/npm.png)
 
 ## Supported files
 
