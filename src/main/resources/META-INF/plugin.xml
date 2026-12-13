@@ -23,6 +23,10 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.4.1</h3>
+    <ul>
+      <li>No more use of APIs scheduled for removal.</li>
+    </ul>
     <h3>0.4.0</h3>
     <ul>
       <li>English and Italian translations, with a language choice in the settings.</li>

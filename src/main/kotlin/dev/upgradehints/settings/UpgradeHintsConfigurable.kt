@@ -4,7 +4,7 @@ import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
-import com.intellij.ui.SimpleListCellRenderer
+import dev.upgradehints.textRenderer
 import com.intellij.ui.dsl.builder.bindIntText
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
@@ -27,7 +27,7 @@ class UpgradeHintsConfigurable : BoundConfigurable(UpgradeHintsBundle.message("s
             }
             row(UpgradeHintsBundle.message("settings.language")) {
                 val languages = listOf(UpgradeHintsBundle.AUTO) + UpgradeHintsBundle.SUPPORTED
-                comboBox(languages, SimpleListCellRenderer.create { label, value, _ -> label.text = value?.let { languageName(it) } ?: "" })
+                comboBox(languages, textRenderer<String> { languageName(it) })
                     .bindItem({ state.language }, { state.language = it ?: UpgradeHintsBundle.AUTO })
             }
             row(UpgradeHintsBundle.message("settings.format")) {

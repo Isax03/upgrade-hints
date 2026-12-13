@@ -1,5 +1,6 @@
 package dev.upgradehints.actions
 
+import dev.upgradehints.textRenderer
 import dev.upgradehints.UpgradeHintsBundle
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
@@ -69,7 +70,7 @@ class UpgradeAllAction : AnAction() {
         JBPopupFactory.getInstance()
             .createPopupChooserBuilder(Scope.entries.toList())
             .setTitle(UpgradeHintsBundle.message("action.upgrade.all.title", fileName))
-            .setRenderer(com.intellij.ui.SimpleListCellRenderer.create { label, value, _ -> label.text = value.label })
+            .setRenderer(textRenderer { it.label })
             .setItemChosenCallback { scope -> apply(project, editor.document, file, scope) }
             .createPopup()
             .showInBestPositionFor(editor)
