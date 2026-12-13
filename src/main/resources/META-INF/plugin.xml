@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>dev.upgradehints</id>
     <name>Dependency Upgrade Hints</name>
-    <vendor>Isax03</vendor>
+    <vendor url="https://github.com/Isax03">Isax03</vendor>
 
     <description><![CDATA[
     Shows the newest available version next to each dependency in <code>pom.xml</code>,
@@ -10,11 +10,27 @@
     <ul>
       <li>Alt+Enter on a dependency line to upgrade it, or to open its page on Maven Central.</li>
       <li><i>Upgrade All Dependencies</i> in the editor's context menu, with a choice of how far to go.</li>
+      <li>The <i>Newer dependency version available</i> inspection reports every upgrade as a problem, so it shows in the Problems view, Inspect Code, Qodana and in AI agents that read IDE problems.</li>
       <li>Shared versions (<code>version.ref</code>, <code>${property}</code>) only get versions that every artifact using them publishes.</li>
       <li>Versions come from Maven Central, Google's Maven repository and the Gradle Plugin Portal; more repositories can be added in Settings.</li>
     </ul>
     Inspired by the VS Code extension <i>Package Json Upgrade</i> by Per Sandström (MIT).
     ]]></description>
+
+    <change-notes><![CDATA[
+    <h3>0.2.1</h3>
+    <ul>
+      <li>Vendor link to the author's GitHub profile, updated description and change notes.</li>
+    </ul>
+    <h3>0.2.0</h3>
+    <ul>
+      <li>New inspection <i>Newer dependency version available</i>, with quick fixes to upgrade.</li>
+    </ul>
+    <h3>0.1.0</h3>
+    <ul>
+      <li>First version: upgrade hints for <code>pom.xml</code>, version catalogs and Gradle build files.</li>
+    </ul>
+    ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
 
