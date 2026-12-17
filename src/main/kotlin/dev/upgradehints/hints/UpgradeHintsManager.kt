@@ -22,6 +22,7 @@ import com.intellij.util.concurrency.AppExecutorUtil
 import dev.upgradehints.parse.DependencyFiles
 import dev.upgradehints.repo.MetadataService
 import dev.upgradehints.settings.UpgradeHintsSettings
+import java.awt.Color
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 
@@ -141,14 +142,22 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
             byLine.putIfAbsent(document.getLineNumber(span.start), hint)
         }
         for ((line, hint) in byLine) {
-            val (type, version) = hint.upgrades.best ?: continue
+            val heldBack = hint.heldBack?.let {
+                UpgradeHintsBundle.message("hint.held.back", it.version, Hints.names(it.blockers))
+            }
+            val best = hint.upgrades.best
+            if (best == null) {
+                // Nothing every artifact can take, but some could: say which ones hold the version back.
+                val held = hint.heldBack ?: continue
+                addInlay(editor, state, line, heldBack!!, UpgradeColors.of(held.type))
+                continue
+            }
+            val (type, version) = best
             val color = UpgradeColors.of(type)
             var text = settings.format(version)
             if (!hint.upgrades.currentExists) text += "  " + UpgradeHintsBundle.message("hint.current.not.found")
-
-            val lineEnd = document.getLineEndOffset(line)
-            editor.inlayModel.addAfterLineEndElement(lineEnd, true, UpgradeHintRenderer(text, color))
-                ?.let { state.inlays += it }
+            if (heldBack != null) text += "  \u00B7 $heldBack"
+            addInlay(editor, state, line, text, color)
 
             val span = hint.declaration.versionSpan
             val highlighter = editor.markupModel.addRangeHighlighter(
@@ -158,6 +167,31 @@ class UpgradeHintsManager(private val project: Project) : Disposable {
             highlighter.errorStripeTooltip = "${hint.declaration.label}:$STRIPE_MARKER" + UpgradeHintsBundle.message("stripe.tooltip", type.displayName, version)
             state.highlighters += highlighter
         }
+
+        // A version held in a variable is also shown on the lines of the artifacts that use it, each with its own newest.
+        val taken = byLine.keys.toMutableSet()
+        for (hint in hints) {
+            val name = hint.declaration.sharedName ?: continue
+            // "Shared" only when the version really serves more than one artifact.
+            val shared = if (hint.declaration.coordinates.size > 1) "  " + UpgradeHintsBundle.message("hint.shared", name) else ""
+            for (usage in hint.declaration.usages) {
+                if (usage.span.end > document.textLength) continue
+                val line = document.getLineNumber(usage.span.start)
+                if (!taken.add(line)) continue
+                val own = hint.own[usage.coordinate]?.best
+                val held = hint.heldBack
+                when {
+                    own != null -> addInlay(editor, state, line, settings.format(own.second) + shared, UpgradeColors.of(own.first))
+                    held != null && usage.coordinate in held.blockers ->
+                        addInlay(editor, state, line, UpgradeHintsBundle.message("hint.blocking", held.version) + shared, UpgradeColors.of(held.type))
+                }
+            }
+        }
+    }
+
+    private fun addInlay(editor: Editor, state: EditorState, line: Int, text: String, color: Color) {
+        editor.inlayModel.addAfterLineEndElement(editor.document.getLineEndOffset(line), true, UpgradeHintRenderer(text, color))
+            ?.let { state.inlays += it }
     }
 
     private fun clear(state: EditorState) {

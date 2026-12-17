@@ -71,11 +71,13 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
 
     private fun message(hint: Hint): String {
         val upgrades = UpdateType.entries.mapNotNull { type -> hint.upgrades[type]?.let { "${type.displayName} $it" } }.joinToString(", ")
-        return if (hint.upgrades.currentExists) {
+        val message = if (hint.upgrades.currentExists) {
             UpgradeHintsBundle.message("inspection.message", hint.declaration.label, upgrades)
         } else {
             UpgradeHintsBundle.message("inspection.message.not.found", hint.declaration.label, upgrades, hint.declaration.version)
         }
+        val held = hint.heldBack ?: return message
+        return message + "; " + UpgradeHintsBundle.message("hint.held.back", held.version, Hints.names(held.blockers))
     }
 
     private fun fixes(hint: Hint): List<LocalQuickFix> =

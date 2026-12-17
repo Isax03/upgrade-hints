@@ -175,6 +175,87 @@ class ParsersTest {
                 "joda-time:joda-time=2.12.5",
                 "org.junit.jupiter:junit-jupiter=5.10.0",
                 "org.springframework.boot:spring-boot-dependencies=3.2.0",
+                "io.ktor:ktor-client=2.3.0",
+            ).sorted(),
+            summarize(text, GradleBuildParser.parse(text)).sorted(),
+        )
+    }
+
+    @Test
+    fun `shared versions remember where they are used`() {
+        val d = "${'$'}"
+        val text = "val v = \"1.0\"\nimplementation(\"g:a:${d}v\")\nimplementation(group = \"g\", name = \"b\", version = v)\n"
+        val declaration = GradleBuildParser.parse(text).single()
+        assertEquals("v", declaration.sharedName)
+        assertEquals(
+            listOf("g:a" to "v", "g:b" to "v"),
+            declaration.usages.map { it.coordinate.toString() to text.substring(it.span.start, it.span.end) },
+        )
+        assertEquals(listOf(1, 2), declaration.usages.map { u -> text.substring(0, u.span.start).count { it == '\n' } })
+    }
+
+    @Test
+    fun `gradle variable defined twice goes to the nearest definition above`() {
+        val d = "${'$'}"
+        val text = """
+            implementation("g:early:${d}v")
+            subprojects {
+                val v = "1.0"
+                implementation("g:a:${d}v")
+            }
+            allprojects {
+                val v = "2.0"
+                implementation("g:b:${d}v")
+            }
+        """.trimIndent()
+        assertEquals(
+            listOf("g:early,g:a=1.0", "g:b=2.0"),
+            summarize(text, GradleBuildParser.parse(text)),
+        )
+    }
+
+    @Test
+    fun `gradle versions held in variables`() {
+        val d = "${'$'}"
+        val text = """
+            val libVersion = "2.3.0"
+            const val shared: String = "1.5.0"
+            val viaExtra by extra("3.0.0")
+            extra["bracket"] = "4.0.0"
+            def groovyDef = '5.0.0'
+            ext.groovyExt = '6.0.0'
+            ext {
+                inBlock = '7.0.0'
+                set("setInBlock", "8.0.0")
+            }
+            val unused = "9.9.9"
+            val dynamic = "1.+"
+            val notInterpolated = "1.0.0"
+            dependencies {
+                implementation("com.package:lib:${d}{libVersion}")
+                implementation("com.package:a:${d}shared")
+                implementation("com.package:b:${d}{shared}")
+                implementation("com.package:c:${d}{rootProject.extra["viaExtra"]}")
+                implementation("com.package:d:${d}bracket")
+                implementation "com.package:e:${d}groovyDef"
+                implementation "com.package:f:${d}{rootProject.ext.groovyExt}"
+                implementation(group = "com.package", name = "g", version = inBlock)
+                implementation(group: 'com.package', name: 'h', version: "${d}setInBlock")
+                implementation("com.package:i:${d}dynamic")
+                implementation 'com.package:j:${d}notInterpolated'
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                "com.package:lib=2.3.0",
+                "com.package:a,com.package:b=1.5.0",
+                "com.package:c=3.0.0",
+                "com.package:d=4.0.0",
+                "com.package:e=5.0.0",
+                "com.package:f=6.0.0",
+                "com.package:g=7.0.0",
+                "com.package:h=8.0.0",
             ),
             summarize(text, GradleBuildParser.parse(text)),
         )

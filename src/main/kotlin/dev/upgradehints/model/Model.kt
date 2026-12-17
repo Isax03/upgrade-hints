@@ -41,7 +41,14 @@ data class Declaration(
     val versionSpan: Span,
     /** Human readable name: the coordinate, or the name of the shared version. */
     val label: String,
+    /** For a shared version: its name. */
+    val sharedName: String? = null,
+    /** For a shared version: where each artifact refers to it, when the file says so. */
+    val usages: List<Usage> = emptyList(),
 )
+
+/** An artifact that takes a shared version by name, and the place of that reference. */
+data class Usage(val coordinate: Coordinate, val span: Span)
 
 enum class UpdateType(val label: String) {
     MAJOR("major"),

@@ -102,7 +102,7 @@ object TomlCatalogParser : DependencyParser {
     private fun versionOf(fields: Map<String, VersionText>, coordinate: Coordinate, collector: DeclarationCollector) {
         val ref = fields["version.ref"]
         if (ref != null) {
-            collector.useShared(ref.text, coordinate)
+            collector.useShared(ref.text, coordinate, ref.span)
             return
         }
         val version = fields["version"]

@@ -23,12 +23,14 @@ Colors: **blue** major, **yellow** minor, **green** patch, **magenta** prereleas
 |---|---|
 | `pom.xml` | `<dependency>`, `<plugin>`, `<extension>`, `<parent>`, versions inline or through `${property}` |
 | `*.versions.toml` | `[versions]`, `[libraries]`, `[plugins]`, including `version.ref` and rich versions |
-| `build.gradle`, `build.gradle.kts` | literal `"group:artifact:version"`, named arguments, `id("…") version "…"`, `kotlin("…") version "…"` |
+| `build.gradle`, `build.gradle.kts` | literal `"group:artifact:version"`, named arguments, `id("…") version "…"`, `kotlin("…") version "…"`, versions in a variable of the same file (`val v = "…"`, `def v = '…'`, `by extra("…")`, `ext.v`, `ext { v = … }`) used as `"g:a:$v"`, `"g:a:${v}"` or `version = v` |
 | `package.json` | `dependencies`, `devDependencies`, `optionalDependencies` with an exact version, optionally after `^`, `~`, `=`, `>=` |
 
-Versions held in variables, ranges, dynamic versions (`1.+`, `latest`), `workspace:` and `catalog:` references are left alone.
-A version shared by several artifacts (`version.ref`, `${property}`) is shown where it is defined, and only
-versions that every artifact using it publishes are proposed.
+Versions computed in code or read from other files (such as `gradle.properties`), ranges, dynamic versions (`1.+`, `latest`), `workspace:` and `catalog:` references are left alone.
+A version shared by several artifacts (`version.ref`, `${property}`, a Gradle variable) is upgraded where it is defined,
+and only versions that every artifact using it publishes are proposed. When some artifacts lack a newer version, the hint
+says which ones hold it back (`→ 3.5.0 · 3.5.1 held back by spring-boot-starter-actuator`). Each artifact's own line
+shows its newest version, marked `shared version 'name'`, and Alt+Enter there upgrades the shared version.
 
 ## Features
 
@@ -79,9 +81,6 @@ Install the zip with *Settings → Plugins → ⚙ → Install Plugin from Disk�
 
 `./gradlew verifyPlugin` checks compatibility with IntelliJ IDEA 2025.3; add an installed IDE with
 `-PverifyIde="<path to the IDE>"`.
-
-`sample-project/` has a `pom.xml`, a `package.json`, a `build.gradle.kts` and a `libs.versions.toml` with
-major, minor, patch and prerelease upgrades, for trying the plugin and taking screenshots.
 
 ## Credits
 

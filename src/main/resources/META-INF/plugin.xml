@@ -23,6 +23,14 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.5.0</h3>
+    <ul>
+      <li>Gradle: versions held in a variable of the same build script (<code>val v = "1.0"</code>, <code>def v</code>, <code>by extra("1.0")</code>, <code>ext.v</code>, <code>ext { }</code>)
+        and used as <code>"g:a:$v"</code>, <code>"g:a:${v}"</code> or <code>version = v</code>. The hint is shown where the variable is defined.</li>
+      <li>Shared versions (Gradle variables, <code>version.ref</code>, <code>${property}</code>): each artifact's line shows its own newest version,
+        marked as shared, and Alt+Enter there upgrades the shared version. When some artifacts lack a newer version, the hint says which ones hold it back.</li>
+      <li>Smaller download: libraries the plugin does not use are no longer bundled.</li>
+    </ul>
     <h3>0.4.1</h3>
     <ul>
       <li>No more use of APIs scheduled for removal.</li>

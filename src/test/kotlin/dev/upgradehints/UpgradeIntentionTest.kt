@@ -56,6 +56,37 @@ class UpgradeIntentionTest : BasePlatformTestCase() {
         assertFalse(texts.any { it.contains("2.0") })
     }
 
+    fun `test gradle variable upgraded from the line of an artifact that uses it`() {
+        myFixture.configureByText(
+            "build.gradle",
+            "def v = \"1.0\"\ndependencies {\n    implementation \"g:a:${'$'}v<caret>\"\n    implementation \"g:b:${'$'}{v}\"\n}\n",
+        )
+        val texts = myFixture.availableIntentions.map { it.text }
+        assertFalse(texts.any { it.contains("2.0") })
+        myFixture.launchAction(myFixture.findSingleIntention("Upgrade 'v' to 1.1 (minor)"))
+        assertTrue(myFixture.editor.document.text.startsWith("def v = \"1.1\""))
+    }
+
+    fun `test inspection says which artifact holds a shared version back`() {
+        myFixture.enableInspections(dev.upgradehints.inspection.DependencyUpgradeInspection())
+        myFixture.configureByText(
+            "build.gradle",
+            "def v = \"1.0\"\ndependencies {\n    implementation \"g:a:${'$'}v\"\n    implementation \"g:b:${'$'}v\"\n}\n",
+        )
+        val problem = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.WEAK_WARNING)
+            .single { it.description?.startsWith("Newer version") == true }
+        assertEquals("Newer version available for 'v': minor 1.1; 2.0 held back by b", problem.description)
+    }
+
+    fun `test shared version waits for an artifact whose lookup failed`() {
+        MetadataService.getInstance().putForTests(Coordinate("g", "b"), FetchResult.Failed("timeout"))
+        myFixture.configureByText(
+            "libs.versions.toml",
+            "[versions]\nv = \"1.<caret>0\"\n[libraries]\na = { module = \"g:a\", version.ref = \"v\" }\nb = { module = \"g:b\", version.ref = \"v\" }\n",
+        )
+        assertFalse(myFixture.availableIntentions.any { it.text.startsWith("Upgrade 'v'") })
+    }
+
     fun `test no intention off a dependency line`() {
         myFixture.configureByText("libs.versions.toml", "[libr<caret>aries]\njunit = \"junit:junit:4.12\"\n")
         assertFalse(myFixture.availableIntentions.any { it.text.startsWith("Upgrade junit") })

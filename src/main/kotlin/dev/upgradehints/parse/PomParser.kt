@@ -60,10 +60,10 @@ object PomParser : DependencyParser {
                 val coordinate = Coordinate(group, artifact)
 
                 val ref = PROPERTY_REF.find(versionMatch.value)?.groupValues?.get(1)
+                val start = body.range.first + versionMatch.range.first
                 if (ref != null) {
-                    collector.useShared(ref, coordinate)
+                    collector.useShared(ref, coordinate, Span(start, start + versionMatch.value.length))
                 } else {
-                    val start = body.range.first + versionMatch.range.first
                     collector.direct(coordinate, VersionText(versionMatch.value, Span(start, start + versionMatch.value.length)))
                 }
             }
