@@ -1,7 +1,9 @@
 package dev.upgradehints.settings
 
 import dev.upgradehints.UpgradeHintsBundle
+import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.openapi.options.BoundConfigurable
+import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.dsl.builder.AlignX
 import dev.upgradehints.textRenderer
@@ -24,6 +26,11 @@ class UpgradeHintsConfigurable : BoundConfigurable(UpgradeHintsBundle.message("s
             row {
                 checkBox(UpgradeHintsBundle.message("settings.enabled"))
                     .bindSelected(state::enabled)
+            }
+            row {
+                checkBox(UpgradeHintsBundle.message("settings.warning"))
+                    .bindSelected(state::reportAsWarning)
+                    .comment(UpgradeHintsBundle.message("settings.warning.comment"))
             }
             row(UpgradeHintsBundle.message("settings.language")) {
                 val languages = listOf(UpgradeHintsBundle.AUTO) + UpgradeHintsBundle.SUPPORTED
@@ -66,6 +73,9 @@ class UpgradeHintsConfigurable : BoundConfigurable(UpgradeHintsBundle.message("s
         MetadataService.getInstance().clear()
         RepositoryResolver.clear()
         UpgradeHintsManager.refreshAllProjects()
+        ProjectManager.getInstance().openProjects
+            .filterNot { it.isDisposed }
+            .forEach { DaemonCodeAnalyzer.getInstance(it).restart("Dependency Upgrade Hints settings changed") }
     }
 
     /** Each language in its own language, so it can be found whatever the current one is. */

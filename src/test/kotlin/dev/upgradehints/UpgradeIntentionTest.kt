@@ -22,6 +22,7 @@ class UpgradeIntentionTest : BasePlatformTestCase() {
             MetadataService.getInstance().clear()
         } finally {
             dev.upgradehints.settings.UpgradeHintsSettings.getInstance().state.language = dev.upgradehints.UpgradeHintsBundle.AUTO
+            dev.upgradehints.settings.UpgradeHintsSettings.getInstance().state.reportAsWarning = true
             super.tearDown()
         }
     }
@@ -76,6 +77,15 @@ class UpgradeIntentionTest : BasePlatformTestCase() {
         val problem = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.WEAK_WARNING)
             .single { it.description?.startsWith("Newer version") == true }
         assertEquals("Newer version available for 'v': minor 1.1; 2.0 held back by b", problem.description)
+    }
+
+    fun `test inspection without warning keeps only the quick fix`() {
+        dev.upgradehints.settings.UpgradeHintsSettings.getInstance().state.reportAsWarning = false
+        myFixture.enableInspections(dev.upgradehints.inspection.DependencyUpgradeInspection())
+        myFixture.configureByText("libs.versions.toml", "[libraries]\njunit = \"junit:junit:4.<caret>12\"\n")
+        val warnings = myFixture.doHighlighting(com.intellij.lang.annotation.HighlightSeverity.WEAK_WARNING)
+        assertFalse(warnings.any { it.description?.startsWith("Newer version") == true })
+        assertTrue(myFixture.availableIntentions.any { it.text.startsWith("Upgrade junit") })
     }
 
     fun `test shared version waits for an artifact whose lookup failed`() {

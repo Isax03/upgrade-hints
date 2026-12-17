@@ -23,6 +23,11 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.5.1</h3>
+    <ul>
+      <li>New setting <i>Underline upgradable versions as warnings</i>: turn it off to drop the underline in the editor.
+        Upgrades stay available with Alt+Enter, in the hints and in Inspect Code.</li>
+    </ul>
     <h3>0.5.0</h3>
     <ul>
       <li>Gradle: versions held in a variable of the same build script (<code>val v = "1.0"</code>, <code>def v</code>, <code>by extra("1.0")</code>, <code>ext.v</code>, <code>ext { }</code>)

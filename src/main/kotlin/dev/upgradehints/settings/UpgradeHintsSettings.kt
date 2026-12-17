@@ -13,6 +13,8 @@ class UpgradeHintsSettings : PersistentStateComponent<UpgradeHintsSettings.Setti
 
     class SettingsState {
         var enabled: Boolean = true
+        /** Off: the inspection keeps its quick fixes in the editor but no longer underlines the version. */
+        var reportAsWarning: Boolean = true
         var hintFormat: String = DEFAULT_FORMAT
         var repositories: MutableList<String> = DEFAULT_REPOSITORIES.toMutableList()
         var ignorePatterns: MutableList<String> = mutableListOf()

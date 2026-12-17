@@ -19,6 +19,7 @@ import dev.upgradehints.repo.FetchKey
 import dev.upgradehints.model.UpdateType
 import dev.upgradehints.parse.DependencyFiles
 import dev.upgradehints.repo.MetadataService
+import dev.upgradehints.settings.UpgradeHintsSettings
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -39,6 +40,13 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
 
         val lookup = analysis.lookup()
         val textLength = file.textLength
+        // Without the warning the editor keeps only the quick fixes (Alt+Enter). Inspect Code and
+        // Qodana still report the upgrades, since they skip problems marked as information.
+        val highlight = if (isOnTheFly && !UpgradeHintsSettings.getInstance().state.reportAsWarning) {
+            ProblemHighlightType.INFORMATION
+        } else {
+            ProblemHighlightType.GENERIC_ERROR_OR_WARNING
+        }
         return analysis.declarations
             .mapNotNull { Hints.compute(it, lookup) }
             .filter { !it.upgrades.isEmpty && it.declaration.versionSpan.end <= textLength }
@@ -48,7 +56,7 @@ class DependencyUpgradeInspection : LocalInspectionTool() {
                     file,
                     TextRange(span.start, span.end),
                     message(hint),
-                    ProblemHighlightType.GENERIC_ERROR_OR_WARNING,
+                    highlight,
                     isOnTheFly,
                     *fixes(hint).toTypedArray(),
                 )
